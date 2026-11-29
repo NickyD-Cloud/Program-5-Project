@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Students by Major</title>
+
+    <!-- Handlebars library -->
+    <script src="https://cdn.jsdelivr.net/npm/handlebars@latest/dist/handlebars.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            color: #222;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 8px 12px;
+            margin-right: 8px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        h2 {
+            margin-top: 28px;
+        }
+
+        table {
+            border-collapse: collapse;
+            margin-top: 15px;
+            min-width: 420px;
+        }
+
+        th, td {
+            border: 1px solid #999;
+            padding: 9px 14px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #eeeeee;
+        }
+
+        #message {
+            margin-top: 18px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Select a Major</h1>
+
+    <button id="citButton" type="button">CIT Majors</button>
+    <button id="busButton" type="button">Business Majors</button>
+
+    <h2>We filter our dataset by major</h2>
+
+    <div id="studentResults"></div>
+    <p id="message" role="status"></p>
+
+    <!-- Handlebars template used to create the student table -->
+    <script id="student-template" type="text/x-handlebars-template">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Major</th>
+                    <th>Midterm</th>
+                    <th>Final</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each students}}
+                    <tr>
+                        <td>{{name}}</td>
+                        <td>{{major}}</td>
+                        <td>{{midterm}}</td>
+                        <td>{{final}}</td>
+                    </tr>
+                {{/each}}
+            </tbody>
+        </table>
+    </script>
+
+    <script>
+        // This array will hold the student objects from the JSON file.
+        let students = [];
+
+        // Get the HTML elements that the program will use.
+        const citButton = document.getElementById("citButton");
+        const busButton = document.getElementById("busButton");
+        const studentResults = document.getElementById("studentResults");
+        const message = document.getElementById("message");
+
+        // Get the Handlebars template and compile it.
+        const templateText = document.getElementById("student-template").innerHTML;
+        const studentTemplate = Handlebars.compile(templateText);
+
+        // Load the JSON file using the modern fetch() API.
+        fetch("cit5students.json")
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error("Could not load cit5students.json. Check that it is in the same folder as index.html.");
+                }
+
+                // Convert the response into JavaScript data.
+                return response.json();
+            })
+            .then(function(data) {
+                // Save the array of student objects for the buttons to use.
+                students = data;
+                message.textContent = "Student data loaded. Select a major.";
+            })
+            .catch(function(error) {
+                message.textContent = "Error: " + error.message;
+                console.error(error);
+            });
+
+        // Display students who have the selected major.
+        function displayStudents(selectedMajor) {
+            if (students.length === 0) {
+                message.textContent = "The student data has not loaded yet. Please try again.";
+                return;
+            }
+
+            // Make a new array containing only students in the selected major.
+            let matchingStudents = students.filter(function(student) {
+                return student.major === selectedMajor;
+            });
+
+            // Sort the matching students alphabetically by name.
+            matchingStudents.sort(function(a, b) {
+                return a.name.localeCompare(b.name);
+            });
+
+            // Put the filtered array into the Handlebars template.
+            const tableHTML = studentTemplate({ students: matchingStudents });
+
+            // Display the completed table on the page.
+            studentResults.innerHTML = tableHTML;
+
+            if (selectedMajor === "CIT") {
+                message.textContent = "Showing " + matchingStudents.length + " CIT students.";
+            } else {
+                message.textContent = "Showing " + matchingStudents.length + " Business students.";
+            }
+        }
+
+        // Connect each button to the displayStudents function.
+        citButton.addEventListener("click", function() {
+            displayStudents("CIT");
+        });
+
+        busButton.addEventListener("click", function() {
+            displayStudents("BUS");
+        });
+    </script>
+</body>
+</html>
