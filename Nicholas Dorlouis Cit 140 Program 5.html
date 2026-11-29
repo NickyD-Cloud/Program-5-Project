@@ -6,7 +6,7 @@
     <title>Students by Major</title>
 
     <!-- Handlebars library -->
-    <script src="https://cdn.jsdelivr.net/npm/handlebars@latest/dist/handlebars.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/handlebars@4.7.8/dist/handlebars.min.js"></script>
 
     <style>
         body {
@@ -99,13 +99,19 @@
 
         // Get the Handlebars template and compile it.
         const templateText = document.getElementById("student-template").innerHTML;
-        const studentTemplate = Handlebars.compile(templateText);
+        let studentTemplate;
+
+        if (typeof Handlebars === "undefined") {
+            message.textContent = "Error: The Handlebars library could not be loaded.";
+        } else {
+            studentTemplate = Handlebars.compile(templateText);
+        }
 
         // Load the JSON file using the modern fetch() API.
-        fetch("cit5students.json")
+        fetch("./cit5students.json")
             .then(function(response) {
                 if (!response.ok) {
-                    throw new Error("Could not load cit5students.json. Check that it is in the same folder as index.html.");
+                    throw new Error("Could not load cit5students.json. Make sure the app is served over HTTP.");
                 }
 
                 // Convert the response into JavaScript data.
@@ -123,6 +129,11 @@
 
         // Display students who have the selected major.
         function displayStudents(selectedMajor) {
+            if (typeof studentTemplate !== "function") {
+                message.textContent = "Error: The student table could not be created.";
+                return;
+            }
+
             if (students.length === 0) {
                 message.textContent = "The student data has not loaded yet. Please try again.";
                 return;
